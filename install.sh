@@ -30,7 +30,17 @@ gnome-extensions disable "${UUID}" 2>/dev/null || true
 sleep 1
 gnome-extensions enable "${UUID}"
 
+echo "==> Verifying installed files"
+INSTALL_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/gnome-shell/extensions/${UUID}"
+for f in metadata.json extension.js prefs.js stylesheet.css; do
+    if ! cmp -s "${REPO_DIR}/${UUID}/${f}" "${INSTALL_DIR}/${f}"; then
+        echo "WARNING: installed ${f} differs from the repo copy" >&2
+    fi
+done
+
 echo "==> Extension status"
 gnome-extensions info "${UUID}"
 echo
-echo "Installed. If running under Wayland and the times still look stale, log out and back in once."
+echo "Installed. Restart GNOME Shell to load JS/layout changes:"
+echo "  X11:     Alt+F2, type 'r', press Enter"
+echo "  Wayland: log out and back in"
