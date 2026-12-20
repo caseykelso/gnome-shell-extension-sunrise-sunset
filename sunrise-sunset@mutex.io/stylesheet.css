@@ -113,7 +113,7 @@
 .sunrise-sunset-time-separator {
     font-size: 10px;
     color: rgba(203, 211, 235, 0.45);
-    width: 16px;
+    min-width: 16px;
     text-align: center;
 }
 
