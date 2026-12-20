@@ -239,7 +239,7 @@ const SunriseSunsetIndicator = GObject.registerClass(
             timeBox.add_child(separator);
             timeBox.add_child(sunsetLabel);
 
-            rowBox.add_child(nameLabel);
+            rowBox.add_child(nameLabel, { expand: true, x_fill: false });
             rowBox.add_child(timeBox);
 
             this._rowsBox.add_child(rowBox);
