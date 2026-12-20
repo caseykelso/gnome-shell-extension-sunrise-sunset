@@ -103,7 +103,7 @@ const SunriseSunsetIndicator = GObject.registerClass(
 
     _loadLocation() {
         try {
-            const settings = this.getSettings(
+            const settings = this._extension.getSettings(
                 'org.gnome.shell.extensions.sunrise-sunset'
             );
             const manualLat = settings.get_double('latitude');
