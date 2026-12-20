@@ -23,7 +23,7 @@
 /* ─── Popup menu container ────────────────────────────────────────── */
 
 .sunrise-sunset-menu-content {
-    min-width: 320px;
+    min-width: 350px;
     padding: 12px 16px;
     spacing: 8px;
 }
@@ -84,7 +84,7 @@
     font-size: 12px;
     color: #f3f6ff;
     font-weight: 500;
-    flex: 1;
+    width: 140px;
 }
 
 .sunrise-sunset-row-times {
@@ -94,7 +94,7 @@
 .sunrise-sunset-time {
     font-size: 12px;
     font-weight: 600;
-    min-width: 48px;
+    width: 48px;
     text-align: right;
 }
 
@@ -109,7 +109,7 @@
 .sunrise-sunset-time-separator {
     font-size: 10px;
     color: rgba(203, 211, 235, 0.45);
-    min-width: 16px;
+    width: 16px;
     text-align: center;
 }
 

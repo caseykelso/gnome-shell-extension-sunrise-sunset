@@ -211,16 +211,19 @@ const SunriseSunsetIndicator = GObject.registerClass(
             const sunriseLabel = new St.Label({
                 style_class: 'sunrise-sunset-time sunrise',
                 text: row.sunrise || '--:--',
+                x_align: Clutter.ActorAlign.END,
             });
 
             const separator = new St.Label({
                 style_class: 'sunrise-sunset-time-separator',
                 text: '\u2192',
+                x_align: Clutter.ActorAlign.CENTER,
             });
 
             const sunsetLabel = new St.Label({
                 style_class: 'sunrise-sunset-time sunset',
                 text: row.sunset || '--:--',
+                x_align: Clutter.ActorAlign.END,
             });
 
             timeBox.add_child(sunriseLabel);
