@@ -1,14 +1,14 @@
 /* sunrise-sunset@mutex.io - Extension Preferences
  *
- * Provides a settings UI for configuring latitude/longitude manually
- * or relying on timezone-based detection.
+ * Provides a settings UI for choosing a named location for sun calculations
+ * independently of the system clock timezone, or entering coordinates manually.
  */
 
 import Adw from 'gi://Adw';
-import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=4.0';
-import GObject from 'gi://GObject';
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import * as SunCalculator from './utils/sun_calculator.js';
 
 export default class SunriseSunsetPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -19,25 +19,23 @@ export default class SunriseSunsetPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage();
         const group = new Adw.PreferencesGroup({
             title: 'Location Settings',
-            description: 'Configure how the extension determines your location.',
+            description: 'Choose the location used for sunrise and sunset. Times are shown in your system clock timezone.',
         });
 
-        const useManualRow = new Adw.ActionRow({
-            title: 'Use Manual Location',
-            subtitle: 'Override automatic timezone-based detection',
+        const model = new Gtk.StringList();
+        model.append('Automatic (system timezone)');
+        for (const preset of SunCalculator.LOCATION_PRESETS) {
+            model.append(preset.name);
+        }
+        model.append('Custom coordinates');
+        const customIndex = model.get_n_items() - 1;
+
+        const locationRow = new Adw.ComboRow({
+            title: 'Location',
+            subtitle: 'Named locations are independent of the system clock timezone',
+            model,
         });
-        const useManualToggle = new Gtk.Switch({
-            active: settings.get_boolean('use-manual-location'),
-            valign: Gtk.Align.CENTER,
-        });
-        settings.bind(
-            'use-manual-location',
-            useManualToggle,
-            'active',
-            Gio.SettingsBindFlags.DEFAULT
-        );
-        useManualRow.add_suffix(useManualToggle);
-        group.add(useManualRow);
+        group.add(locationRow);
 
         const latRow = new Adw.ActionRow({
             title: 'Latitude',
@@ -76,6 +74,54 @@ export default class SunriseSunsetPreferences extends ExtensionPreferences {
         });
         lonRow.add_suffix(lonEntry);
         group.add(lonRow);
+
+        function indexFromSettings() {
+            if (settings.get_boolean('use-manual-location')) return customIndex;
+            const id = settings.get_string('location-preset');
+            const idx = SunCalculator.LOCATION_PRESETS.findIndex(
+                (preset) => preset.id === id
+            );
+            return idx >= 0 ? idx + 1 : 0;
+        }
+
+        function applySelection(index) {
+            if (index === customIndex) {
+                settings.set_boolean('use-manual-location', true);
+                settings.set_string('location-preset', '');
+            } else if (index === 0) {
+                settings.set_boolean('use-manual-location', false);
+                settings.set_string('location-preset', '');
+            } else {
+                settings.set_boolean('use-manual-location', false);
+                settings.set_string(
+                    'location-preset',
+                    SunCalculator.LOCATION_PRESETS[index - 1].id
+                );
+            }
+        }
+
+        let updating = false;
+        function sync() {
+            const custom = settings.get_boolean('use-manual-location');
+            latRow.sensitive = custom;
+            lonRow.sensitive = custom;
+
+            const target = indexFromSettings();
+            if (locationRow.selected !== target) {
+                updating = true;
+                locationRow.selected = target;
+                updating = false;
+            }
+        }
+
+        locationRow.connect('notify::selected', () => {
+            if (updating) return;
+            applySelection(locationRow.selected);
+        });
+
+        settings.connect('changed::use-manual-location', sync);
+        settings.connect('changed::location-preset', sync);
+        sync();
 
         page.add(group);
         window.add(page);

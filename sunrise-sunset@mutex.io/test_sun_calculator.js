@@ -1,6 +1,8 @@
 #!/usr/bin/env gjs
 // Unit tests for sun calculator using ES6 modules
 // Compares against data from timeanddate.com
+// Reference times are computed in an explicit timezone so results do not
+// depend on the machine running the tests.
 // Run with: gjs -m test_sun_calculator.js
 
 import GLib from 'gi://GLib';
@@ -34,9 +36,9 @@ function testVancouverMarch25() {
     // Vancouver, Canada coordinates (from timeanddate.com)
     const lat = 49.2827;
     const lon = -123.1207;
-    const date = new Date('2026-03-25');
+    const date = new Date('2026-03-25T12:00:00Z');
     
-    const times = SunCalc.computeAllSunTimes(lat, lon, date);
+    const times = SunCalc.computeAllSunTimes(lat, lon, date, 'America/Vancouver');
     
     log('Computed times:');
     log('  Astro dawn:    ' + times.astronomical_sunrise);
@@ -49,7 +51,7 @@ function testVancouverMarch25() {
     log('  Astro dusk:    ' + times.astronomical_sunset);
     
     // Reference data from timeanddate.com for Vancouver, March 25, 2026
-    // Note: These times have DST applied (UTC-7)
+    // These times are in America/Vancouver local time (UTC-7 on this date)
     const expected = {
         astronomical_sunrise: '05:22',  // 5:22 am
         nautical_sunrise: '05:58',      // 5:58 am  
@@ -104,6 +106,28 @@ function testVancouverMarch25() {
     return true;
 }
 
+function testLocationPresets() {
+    log('\n=== Test: Location Presets ===');
+
+    const vancouver = SunCalc.getLocationById('vancouver');
+    assert(vancouver !== null, 'vancouver preset should exist');
+    assert(vancouver.name === 'Vancouver', 'vancouver preset name');
+    assert(Math.abs(vancouver.lat - 49.2827) < 0.0001, 'vancouver latitude');
+    assert(Math.abs(vancouver.lon - -123.1207) < 0.0001, 'vancouver longitude');
+
+    assert(SunCalc.isPresetId('vancouver'), 'vancouver should be selectable');
+    assert(!SunCalc.isPresetId('__proto__'), 'invalid preset id should be rejected');
+    assert(SunCalc.getLocationById('__proto__') === null, 'unknown id should return null');
+
+    const presetIds = SunCalc.LOCATION_PRESETS.map((preset) => preset.id);
+    assert(presetIds.includes('vancouver'), 'presets should include Vancouver');
+    assert(presetIds.includes('seattle'), 'presets should include Seattle');
+    assert(presetIds.includes('los_angeles'), 'presets should include Los Angeles');
+
+    log('✓ Location presets test passed!');
+    return true;
+}
+
 function testTimezoneDetection() {
     log('\n=== Test: Timezone Detection ===');
     
@@ -123,12 +147,16 @@ function testEdgeCases() {
     log('\n=== Test: Edge Cases ===');
     
     // Test summer solstice (longest day)
-    const june21 = new Date('2026-06-21');
-    const summerTimes = SunCalc.computeAllSunTimes(49.2827, -123.1207, june21);
+    const june21 = new Date('2026-06-21T12:00:00Z');
+    const summerTimes = SunCalc.computeAllSunTimes(
+        49.2827, -123.1207, june21, 'America/Vancouver'
+    );
     
     // Test winter solstice (shortest day)
-    const dec21 = new Date('2026-12-21');
-    const winterTimes = SunCalc.computeAllSunTimes(49.2827, -123.1207, dec21);
+    const dec21 = new Date('2026-12-21T12:00:00Z');
+    const winterTimes = SunCalc.computeAllSunTimes(
+        49.2827, -123.1207, dec21, 'America/Vancouver'
+    );
     
     assert(summerTimes.sunrise !== null, 'summer solstice should have sunrise');
     assert(winterTimes.sunrise !== null, 'winter solstice should have sunrise');
@@ -161,6 +189,14 @@ function main() {
         failed++;
     }
     
+    try {
+        testLocationPresets();
+        passed++;
+    } catch (e) {
+        log('Location presets test failed: ' + e.message);
+        failed++;
+    }
+
     try {
         testTimezoneDetection();
         passed++;

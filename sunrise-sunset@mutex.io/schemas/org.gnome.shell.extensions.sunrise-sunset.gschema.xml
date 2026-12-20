@@ -7,6 +7,11 @@
       <summary>Use manual location</summary>
       <description>If true, latitude and longitude are used instead of timezone-based detection.</description>
     </key>
+    <key name="location-preset" type="s">
+      <default>''</default>
+      <summary>Named location preset</summary>
+      <description>Id of a named sunrise/sunset location, used when manual location is off. Empty means automatic detection from the system timezone.</description>
+    </key>
     <key name="latitude" type="d">
       <default>40.7128</default>
       <summary>Latitude</summary>

@@ -17,6 +17,64 @@ const SUN_EVENT_ANGLES = {
     astronomical: -18.0,   // sun 18° below horizon
 };
 
+const CITIES = {
+    'new_york': { name: 'New York', tz: 'America/New_York', lat: 40.7128, lon: -74.006 },
+    'chicago': { name: 'Chicago', tz: 'America/Chicago', lat: 41.8781, lon: -87.6298 },
+    'denver': { name: 'Denver', tz: 'America/Denver', lat: 39.7392, lon: -104.9903 },
+    'los_angeles': { name: 'Los Angeles', tz: 'America/Los_Angeles', lat: 34.0522, lon: -118.2437 },
+    'phoenix': { name: 'Phoenix', tz: 'America/Phoenix', lat: 33.4484, lon: -112.074 },
+    'anchorage': { name: 'Anchorage', tz: 'America/Anchorage', lat: 61.2181, lon: -149.9003 },
+    'honolulu': { name: 'Honolulu', tz: 'Pacific/Honolulu', lat: 21.3069, lon: -157.8583 },
+    'london': { name: 'London', tz: 'Europe/London', lat: 51.5074, lon: -0.1278 },
+    'paris': { name: 'Paris', tz: 'Europe/Paris', lat: 48.8566, lon: 2.3522 },
+    'berlin': { name: 'Berlin', tz: 'Europe/Berlin', lat: 52.52, lon: 13.405 },
+    'madrid': { name: 'Madrid', tz: 'Europe/Madrid', lat: 40.4168, lon: -3.7038 },
+    'rome': { name: 'Rome', tz: 'Europe/Rome', lat: 41.9028, lon: 12.4964 },
+    'amsterdam': { name: 'Amsterdam', tz: 'Europe/Amsterdam', lat: 52.3676, lon: 4.9041 },
+    'zurich': { name: 'Zurich', tz: 'Europe/Zurich', lat: 47.3769, lon: 8.5417 },
+    'stockholm': { name: 'Stockholm', tz: 'Europe/Stockholm', lat: 59.3293, lon: 18.0686 },
+    'helsinki': { name: 'Helsinki', tz: 'Europe/Helsinki', lat: 60.1699, lon: 24.9384 },
+    'moscow': { name: 'Moscow', tz: 'Europe/Moscow', lat: 55.7558, lon: 37.6173 },
+    'tokyo': { name: 'Tokyo', tz: 'Asia/Tokyo', lat: 35.6762, lon: 139.6503 },
+    'shanghai': { name: 'Shanghai', tz: 'Asia/Shanghai', lat: 31.2304, lon: 121.4737 },
+    'delhi': { name: 'Delhi', tz: 'Asia/Kolkata', lat: 28.6139, lon: 77.209 },
+    'dubai': { name: 'Dubai', tz: 'Asia/Dubai', lat: 25.2048, lon: 55.2708 },
+    'singapore': { name: 'Singapore', tz: 'Asia/Singapore', lat: 1.3521, lon: 103.8198 },
+    'seoul': { name: 'Seoul', tz: 'Asia/Seoul', lat: 37.5665, lon: 126.978 },
+    'sydney': { name: 'Sydney', tz: 'Australia/Sydney', lat: -33.8688, lon: 151.2093 },
+    'melbourne': { name: 'Melbourne', tz: 'Australia/Melbourne', lat: -37.8136, lon: 144.9631 },
+    'perth': { name: 'Perth', tz: 'Australia/Perth', lat: -31.9505, lon: 115.8605 },
+    'auckland': { name: 'Auckland', tz: 'Pacific/Auckland', lat: -36.8485, lon: 174.7633 },
+    'cairo': { name: 'Cairo', tz: 'Africa/Cairo', lat: 30.0444, lon: 31.2357 },
+    'cape_town': { name: 'Cape Town', tz: 'Africa/Johannesburg', lat: -33.9249, lon: 18.4241 },
+    'sao_paulo': { name: 'Sao Paulo', tz: 'America/Sao_Paulo', lat: -23.5505, lon: -46.6333 },
+    'buenos_aires': { name: 'Buenos Aires', tz: 'America/Buenos_Aires', lat: -34.6037, lon: -58.3816 },
+    'toronto': { name: 'Toronto', tz: 'America/Toronto', lat: 43.6532, lon: -79.3832 },
+    'vancouver': { name: 'Vancouver', tz: 'America/Vancouver', lat: 49.2827, lon: -123.1207 },
+    'seattle': { name: 'Seattle', tz: 'America/Los_Angeles', lat: 47.6062, lon: -122.3321 },
+    'san_francisco': { name: 'San Francisco', tz: 'America/Los_Angeles', lat: 37.7749, lon: -122.4194 },
+};
+
+const PRESET_IDS = [
+    'vancouver',
+    'seattle',
+    'los_angeles',
+    'san_francisco',
+    'new_york',
+    'toronto',
+    'london',
+    'tokyo',
+];
+
+export const LOCATION_PRESETS = PRESET_IDS.map((id) => ({
+    id,
+    name: CITIES[id].name,
+}));
+
+export function isPresetId(id) {
+    return LOCATION_PRESETS.some((preset) => preset.id === id);
+}
+
 function _julianDay(year, month, day) {
     if (month <= 2) {
         year -= 1;
@@ -116,11 +174,29 @@ function _hourAngle(latitude, declinationRad, zenith) {
     return Math.acos(cosHA);
 }
 
-function _computeSunEventTime(date, latitude, longitude, zenith, isSunrise) {
-    // Use LOCAL date to determine which calendar day to calculate for
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
+function _getTimezoneContext(date, timezoneId) {
+    let tz = GLib.TimeZone.new_local();
+    if (timezoneId) {
+        try {
+            tz = GLib.TimeZone.new(timezoneId);
+        } catch (e) {
+            tz = GLib.TimeZone.new_local();
+        }
+    }
+
+    const unixSeconds = Math.floor(date.getTime() / 1000);
+    const localDT = GLib.DateTime.new_from_unix_utc(unixSeconds).to_timezone(tz);
+
+    return {
+        year: localDT.get_year(),
+        month: localDT.get_month(),
+        day: localDT.get_day_of_month(),
+        offsetMinutes: localDT.get_utc_offset() / 60000000,
+    };
+}
+
+function _computeSunEventTime(latitude, longitude, zenith, isSunrise, tzContext) {
+    const { year, month, day, offsetMinutes } = tzContext;
 
     const JD = _julianDay(year, month, day);
     const jc = (JD - 2451545.0) / 36525.0;
@@ -141,9 +217,8 @@ function _computeSunEventTime(date, latitude, longitude, zenith, isSunrise) {
     utcMinutes = utcMinutes % 1440;
     if (utcMinutes < 0) utcMinutes += 1440;
 
-    // Convert UTC to local time
-    const tzOffsetMinutes = date.getTimezoneOffset();
-    let localMinutes = (utcMinutes - tzOffsetMinutes) % 1440;
+    // Convert UTC to the display timezone's local time
+    let localMinutes = (utcMinutes + offsetMinutes) % 1440;
     if (localMinutes < 0) localMinutes += 1440;
 
     return localMinutes;
@@ -155,48 +230,49 @@ function _minutesToTimeStr(minutes) {
     return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
 
-export function computeAllSunTimes(latitude, longitude, date = null) {
+export function computeAllSunTimes(latitude, longitude, date = null, timezoneId = null) {
     if (!date) {
         date = new Date();
     }
 
+    const tzContext = _getTimezoneContext(date, timezoneId);
     const results = {};
 
     for (const [key, angle] of Object.entries(SUN_EVENT_ANGLES)) {
         // angle is negative (sun below horizon), so zenith = 90 - angle = 90 + |angle|
         const zenith = 90 - angle;
-        
+
         if (key === 'sunrise_sunset') {
             const sunriseMin = _computeSunEventTime(
-                date,
                 latitude,
                 longitude,
                 zenith,
-                true
+                true,
+                tzContext
             );
             const sunsetMin = _computeSunEventTime(
-                date,
                 latitude,
                 longitude,
                 zenith,
-                false
+                false,
+                tzContext
             );
             results.sunrise = sunriseMin !== null ? _minutesToTimeStr(sunriseMin) : null;
             results.sunset = sunsetMin !== null ? _minutesToTimeStr(sunsetMin) : null;
         } else {
             const riseMin = _computeSunEventTime(
-                date,
                 latitude,
                 longitude,
                 zenith,
-                true
+                true,
+                tzContext
             );
             const setMin = _computeSunEventTime(
-                date,
                 latitude,
                 longitude,
                 zenith,
-                false
+                false,
+                tzContext
             );
             results[`${key}_sunrise`] = riseMin !== null ? _minutesToTimeStr(riseMin) : null;
             results[`${key}_sunset`] = setMin !== null ? _minutesToTimeStr(setMin) : null;
@@ -206,48 +282,18 @@ export function computeAllSunTimes(latitude, longitude, date = null) {
     return results;
 }
 
+export function getLocationById(id) {
+    if (!Object.prototype.hasOwnProperty.call(CITIES, id)) return null;
+    const city = CITIES[id];
+    return { lat: city.lat, lon: city.lon, name: city.name };
+}
+
 export function getGeolocationFromTimezone() {
     const tz = GLib.TimeZone.new_local().get_identifier();
 
-    const fallback = {
-        'America/New_York': { lat: 40.7128, lon: -74.006, name: 'New York' },
-        'America/Chicago': { lat: 41.8781, lon: -87.6298, name: 'Chicago' },
-        'America/Denver': { lat: 39.7392, lon: -104.9903, name: 'Denver' },
-        'America/Los_Angeles': { lat: 34.0522, lon: -118.2437, name: 'Los Angeles' },
-        'America/Phoenix': { lat: 33.4484, lon: -112.074, name: 'Phoenix' },
-        'America/Anchorage': { lat: 61.2181, lon: -149.9003, name: 'Anchorage' },
-        'Pacific/Honolulu': { lat: 21.3069, lon: -157.8583, name: 'Honolulu' },
-        'Europe/London': { lat: 51.5074, lon: -0.1278, name: 'London' },
-        'Europe/Paris': { lat: 48.8566, lon: 2.3522, name: 'Paris' },
-        'Europe/Berlin': { lat: 52.52, lon: 13.405, name: 'Berlin' },
-        'Europe/Madrid': { lat: 40.4168, lon: -3.7038, name: 'Madrid' },
-        'Europe/Rome': { lat: 41.9028, lon: 12.4964, name: 'Rome' },
-        'Europe/Amsterdam': { lat: 52.3676, lon: 4.9041, name: 'Amsterdam' },
-        'Europe/Zurich': { lat: 47.3769, lon: 8.5417, name: 'Zurich' },
-        'Europe/Stockholm': { lat: 59.3293, lon: 18.0686, name: 'Stockholm' },
-        'Europe/Helsinki': { lat: 60.1699, lon: 24.9384, name: 'Helsinki' },
-        'Europe/Moscow': { lat: 55.7558, lon: 37.6173, name: 'Moscow' },
-        'Asia/Tokyo': { lat: 35.6762, lon: 139.6503, name: 'Tokyo' },
-        'Asia/Shanghai': { lat: 31.2304, lon: 121.4737, name: 'Shanghai' },
-        'Asia/Kolkata': { lat: 28.6139, lon: 77.209, name: 'Delhi' },
-        'Asia/Dubai': { lat: 25.2048, lon: 55.2708, name: 'Dubai' },
-        'Asia/Singapore': { lat: 1.3521, lon: 103.8198, name: 'Singapore' },
-        'Asia/Seoul': { lat: 37.5665, lon: 126.978, name: 'Seoul' },
-        'Australia/Sydney': { lat: -33.8688, lon: 151.2093, name: 'Sydney' },
-        'Australia/Melbourne': { lat: -37.8136, lon: 144.9631, name: 'Melbourne' },
-        'Australia/Perth': { lat: -31.9505, lon: 115.8605, name: 'Perth' },
-        'Pacific/Auckland': { lat: -36.8485, lon: 174.7633, name: 'Auckland' },
-        'Africa/Cairo': { lat: 30.0444, lon: 31.2357, name: 'Cairo' },
-        'Africa/Johannesburg': { lat: -33.9249, lon: 18.4241, name: 'Cape Town' },
-        'America/Sao_Paulo': { lat: -23.5505, lon: -46.6333, name: 'Sao Paulo' },
-        'America/Buenos_Aires': { lat: -34.6037, lon: -58.3816, name: 'Buenos Aires' },
-        'America/Toronto': { lat: 43.6532, lon: -79.3832, name: 'Toronto' },
-        'America/Vancouver': { lat: 49.2827, lon: -123.1207, name: 'Vancouver' },
-    };
-
-    for (const [tzName, coords] of Object.entries(fallback)) {
-        if (tz.endsWith(tzName) || tz === tzName) {
-            return coords;
+    for (const city of Object.values(CITIES)) {
+        if (tz.endsWith(city.tz) || tz === city.tz) {
+            return { lat: city.lat, lon: city.lon, name: city.name };
         }
     }
 

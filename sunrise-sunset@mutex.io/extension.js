@@ -109,6 +109,7 @@ const SunriseSunsetIndicator = GObject.registerClass(
             const manualLat = settings.get_double('latitude');
             const manualLon = settings.get_double('longitude');
             const useManual = settings.get_boolean('use-manual-location');
+            const presetId = settings.get_string('location-preset');
 
             if (useManual) {
                 this._geo = {
@@ -117,7 +118,14 @@ const SunriseSunsetIndicator = GObject.registerClass(
                     name: `${manualLat.toFixed(2)}, ${manualLon.toFixed(2)}`,
                 };
             } else {
-                this._geo = SunCalculator.getGeolocationFromTimezone();
+                const preset =
+                    presetId && SunCalculator.isPresetId(presetId)
+                        ? SunCalculator.getLocationById(presetId)
+                        : null;
+                this._geo =
+                    preset !== null
+                        ? preset
+                        : SunCalculator.getGeolocationFromTimezone();
             }
 
             this._connectSettings(settings);
