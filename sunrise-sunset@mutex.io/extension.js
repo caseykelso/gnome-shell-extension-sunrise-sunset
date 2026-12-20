@@ -19,9 +19,10 @@ import * as SunCalculator from './utils/sun_calculator.js';
 const SunriseSunsetIndicator = GObject.registerClass(
     {},
     class SunriseSunsetIndicator extends PanelMenu.Button {
-        _init() {
+        _init(extension) {
             super._init(0.0, 'Sunrise Sunset Indicator', false);
 
+            this._extension = extension;
             this._geo = null;
             this._timeoutId = null;
             this._settingsChangedId = null;
@@ -92,7 +93,7 @@ const SunriseSunsetIndicator = GObject.registerClass(
             this._settingsItem = new PopupMenu.PopupMenuItem('Settings');
             this._settingsItem.connect('activate', () => {
                 try {
-                    this.openPreferences();
+                    this._extension.openPreferences();
                 } catch (e) {
                     log('sunrise-sunset: Could not open prefs: ' + e.message);
                 }
@@ -269,7 +270,7 @@ export default class SunriseSunsetExtension extends Extension {
     }
 
     enable() {
-        this._indicator = new SunriseSunsetIndicator();
+        this._indicator = new SunriseSunsetIndicator(this);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
     }
 
