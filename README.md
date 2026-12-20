@@ -157,8 +157,9 @@ make test
 ```
 
 Tests verify:
-- Sunrise/sunset calculations match reference data from timeanddate.com
+- Sunrise/sunset calculations match reference data from timeanddate.com (computed in an explicit timezone, so results do not depend on the machine's timezone)
 - Twilight ordering is correct (astronomical → nautical → civil → sunrise)
+- Named location presets resolve to the expected coordinates
 - Timezone detection works
 - Edge cases (summer/winter solstice)
 
@@ -216,9 +217,11 @@ Or through GNOME Settings > Extensions.
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Use Manual Location | Off | Override timezone-based detection |
-| Latitude | 40.7128 | Decimal degrees for manual mode |
-| Longitude | -74.006 | Decimal degrees for manual mode |
+| Location | Automatic (system timezone) | Choose a named location (e.g. Vancouver, BC), automatic detection, or custom coordinates |
+| Latitude | 40.7128 | Decimal degrees for custom coordinates |
+| Longitude | -74.006 | Decimal degrees for custom coordinates |
+
+The **Location** setting controls only which coordinates are used for the sun calculations. Clock times are always displayed in your system timezone. For example, you can keep the system clock on Los Angeles time while showing Vancouver's sunrise and sunset.
 
 ## How It Works
 
@@ -229,7 +232,7 @@ The extension uses the NOAA solar position algorithm to compute sun event times:
 - **Nautical Twilight**: Sun at -12 degrees below horizon
 - **Astronomical Twilight**: Sun at -18 degrees below horizon
 
-Location is determined from the system timezone with a built-in database of major cities. Manual lat/lon override is available in preferences.
+Location is chosen independently of the system clock: by default it is inferred from the system timezone using a built-in database of major cities, but you can select a named location (such as Vancouver, BC) or enter custom coordinates in preferences. The system timezone is used only to display the resulting clock times, so the location and the clock can be in different timezones.
 
 ## Directory Structure
 
