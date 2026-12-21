@@ -26,6 +26,7 @@ const SunriseSunsetIndicator = GObject.registerClass(
             this._geo = null;
             this._timeoutId = null;
             this._settingsChangedId = null;
+            this._menuOpenChangedId = null;
 
             this._box = new St.BoxLayout({
                 style_class: 'sunrise-sunset-panel-box',
@@ -86,9 +87,12 @@ const SunriseSunsetIndicator = GObject.registerClass(
             this._menuSeparator = new PopupMenu.PopupSeparatorMenuItem();
             this.menu.addMenuItem(this._menuSeparator);
 
-            this._refreshItem = new PopupMenu.PopupMenuItem('Refresh');
-            this._refreshItem.connect('activate', () => this._refresh());
-            this.menu.addMenuItem(this._refreshItem);
+            this._menuOpenChangedId = this.menu.connect(
+                'open-state-changed',
+                (menu, isOpen) => {
+                    if (isOpen) this._refresh();
+                }
+            );
 
             this._settingsItem = new PopupMenu.PopupMenuItem('Settings');
             this._settingsItem.connect('activate', () => {
@@ -278,6 +282,10 @@ const SunriseSunsetIndicator = GObject.registerClass(
         if (this._settingsChangedId && this._settings) {
             this._settings.disconnect(this._settingsChangedId);
             this._settingsChangedId = null;
+        }
+        if (this._menuOpenChangedId) {
+            this.menu.disconnect(this._menuOpenChangedId);
+            this._menuOpenChangedId = null;
         }
         super.destroy();
     }
