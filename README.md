@@ -14,7 +14,7 @@ A GNOME Shell extension that displays sunrise and sunset times in the top panel,
   - Astronomical Twilight
 - **Automatic location** detection via system timezone
 - **Manual override** for latitude/longitude in preferences
-- **Auto-refresh** every 5 minutes
+- **Auto-refresh** at midnight (when the date changes)
 - **Dark theme** styling matching GNOME Shell
 
 ## Compatibility

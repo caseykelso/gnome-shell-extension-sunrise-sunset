@@ -247,12 +247,25 @@ const SunriseSunsetIndicator = GObject.registerClass(
     }
 
     _startRefreshTimer() {
-        this._timeoutId = GLib.timeout_add_seconds(
+        const now = new Date();
+        const nextMidnight = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() + 1,
+            0,
+            0,
+            1
+        );
+        const delayMs = Math.max(1000, nextMidnight.getTime() - now.getTime());
+
+        this._timeoutId = GLib.timeout_add(
             GLib.PRIORITY_DEFAULT,
-            300,
+            delayMs,
             () => {
+                this._timeoutId = null;
                 this._refresh();
-                return GLib.SOURCE_CONTINUE;
+                this._startRefreshTimer();
+                return GLib.SOURCE_REMOVE;
             }
         );
     }
